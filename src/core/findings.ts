@@ -113,8 +113,9 @@ function spfFindings(r: CheckResults): Finding[] {
       ...fixedRecord,
     });
   } else if (s.status !== 'multiple' && parsed) {
-    if (s.effectiveAll === '-' && s.status === 'ok') {
-      out.push({ id: 'spf-strict', area: 'spf', severity: 'good', title: 'Your SPF record is strict (-all).', detail: 'Servers not on your list are told to reject email claiming to be from you.' });
+    if (s.effectiveAll === '-') {
+      // Only praise it when the record actually works.
+      if (s.status === 'ok') out.push({ id: 'spf-strict', area: 'spf', severity: 'good', title: 'Your SPF record is strict (-all).', detail: 'Servers not on your list are told to reject email claiming to be from you.' });
     } else if (s.effectiveAll === '~') {
       out.push({
         id: 'spf-softfail',
@@ -410,5 +411,18 @@ function lockdownFinding(r: CheckResults): Finding[] {
 
 export function buildFindings(r: CheckResults, now: Date = new Date()): Finding[] {
   const all = [...lockdownFinding(r), ...dmarcFindings(r), ...spfFindings(r), ...dkimFindings(r), ...mxFindings(r), ...extraFindings(r, now)];
-  return all.map((f, i) => ({ f, i })).sort((a, b) => ORDER[a.f.severity] - ORDER[b.f.severity] || a.i - b.i).map((x) => x.f);
+  const sorted = all.map((f, i) => ({ f, i })).sort((a, b) => ORDER[a.f.severity] - ORDER[b.f.severity] || a.i - b.i).map((x) => x.f);
+  // Show each copy-paste record once: later findings point back to it.
+  const seen = new Set<string>();
+  return sorted.map((f) => {
+    if (!f.record) return f;
+    const key = `${f.record.host}|${f.record.type}|${f.record.value}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      return f;
+    }
+    const rest: Finding = { ...f };
+    delete rest.record;
+    return { ...rest, fix: `${f.fix ? `${f.fix} ` : ''}The record to copy is in the ${f.area.toUpperCase()} finding above.` };
+  });
 }

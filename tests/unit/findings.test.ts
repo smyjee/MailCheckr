@@ -27,7 +27,9 @@ describe('findings and fixes', () => {
     const { report } = await checkFixture('weak', 'fixture-weak.com');
     const expected = 'v=spf1 include:spf.protection.outlook.com -all';
     expect(find(report, 'spf-ptr').record?.value).toBe(expected);
-    expect(find(report, 'spf-softfail').record?.value).toBe(expected);
+    // Shown once; the later finding points back to it
+    expect(find(report, 'spf-softfail').record).toBeUndefined();
+    expect((find(report, 'spf-softfail') as { fix?: string }).fix).toMatch(/SPF finding above/);
   });
 
   it('merges multiple SPF records into one without +all', async () => {
@@ -41,6 +43,7 @@ describe('findings and fixes', () => {
     const { report } = await checkFixture('toomany', 'fixture-toomany.com');
     expect(ids(report)).toEqual(expect.arrayContaining(['spf-too-many-lookups', 'spf-void', 'dkim-weak-s1', 'dmarc-quarantine']));
     expect(ids(report)).not.toContain('spf-strict');
+    expect(ids(report)).not.toContain('spf-weak-all');
     expect(find(report, 'spf-void').record?.value).not.toMatch(/gone\d/);
     expect(find(report, 'dmarc-quarantine').record?.value).toBe('v=DMARC1; p=reject; rua=mailto:d@fixture-toomany.com');
   });
