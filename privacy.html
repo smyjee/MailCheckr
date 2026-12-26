@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Privacy · MailCheckr</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/theme-init.js"></script>
+    <script type="module" src="/src/privacy.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div id="site-header" data-slot="portfolio-header"></div>
+    <header class="tool-bar">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✉</span> MailCheckr</a>
+      <button type="button" id="theme-toggle" class="ghost" aria-pressed="false">Dark mode</button>
+    </header>
+    <main id="main" tabindex="-1" class="prose">
+      <h1>Privacy</h1>
+      <p>Short version: MailCheckr does not keep the domains you check, does not use cookies, and does not track you.</p>
+
+      <h2>The domains you check</h2>
+      <ul>
+        <li>To check a domain, our server looks up its public DNS records through <strong>Cloudflare's DNS-over-HTTPS</strong> service (cloudflare-dns.com). That is the only service the lookup talks to. We never connect to the domain itself.</li>
+        <li>We <strong>never log or store</strong> the domains you check, or their records. The check runs, the result is sent back to your browser, and it is gone.</li>
+        <li>The domain travels to our own API in the request address (<span class="mono">/api/check?domain=…</span>). Our code never writes it down, and the site is deployed with Cloudflare's optional request logging (Workers Logs and Logpush) switched off, so the host keeps no record of it either.</li>
+        <li>We do not cache results. Cloudflare's DNS resolver caches DNS answers for as long as each record says (usually minutes), as every DNS resolver does.</li>
+        <li>The domain is never put in the page address, so it does not end up in your browser history or in analytics.</li>
+      </ul>
+
+      <h2>“Explain in more detail” (optional)</h2>
+      <p>
+        Only if you press this button: our server re-checks the domain and sends its <strong>public DNS records and our findings</strong> to
+        Cloudflare Workers AI to write a friendlier explanation. Nothing else is sent: not your IP address, not anything about you. A
+        Cloudflare Turnstile check runs first to stop bots; Turnstile is Cloudflare's privacy-preserving alternative to CAPTCHAs.
+      </p>
+
+      <h2>Visit counts</h2>
+      <ul>
+        <li>The site owner may use <strong>Cloudflare Web Analytics</strong>, which counts visits without cookies and without fingerprinting.</li>
+        <li>The site may also count four anonymous events: a check was run, which grade letter it got (A–F), that a record was copied (and its type: TXT, MX or CNAME), and that “Explain in more detail” was used. These counts never include the domain, its records, your IP address or any identifier.</li>
+        <li>If your browser sends <strong>Global Privacy Control</strong> or <strong>Do Not Track</strong>, none of this loads or is sent.</li>
+        <li>Only the site owner can see these counts. There is nothing to sign up for and no profile is built.</li>
+      </ul>
+
+      <h2>Abuse protection</h2>
+      <p>To stop abuse, requests are rate-limited per visitor. Where a counter is stored, it is keyed by a one-way, salted hash of the IP address and expires within a minute.</p>
+
+      <h2>Your theme choice</h2>
+      <p>If you switch between light and dark mode, that choice is saved in your browser's local storage. It never leaves your device.</p>
+
+      <p><a href="/">Back to the checker</a></p>
+    </main>
+    <footer class="tool-footer"><nav aria-label="Footer"><a href="/">Checker</a> · <a href="https://github.com/smyjee/MailCheckr">Source</a></nav></footer>
+    <div id="site-footer" data-slot="portfolio-footer"></div>
+  </body>
+</html>
