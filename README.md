@@ -110,79 +110,158 @@ npm run check       # lint + typecheck + unit tests
 
 ## Deploying to Cloudflare (free tier)
 
-MailCheckr is a Cloudflare Pages project with Pages Functions. Everything below fits the free plan, and every optional feature can be skipped.
+MailCheckr is a Cloudflare Pages project with Pages Functions. The core checker needs no bindings, variables or secrets. Every optional feature can be added later.
+
+> **Where settings live.** This repo contains a `wrangler.toml`, which Cloudflare treats as the source of truth for the Pages project: fields defined in it show as read-only in the dashboard. So:
+> - **Bindings** (Workers AI, Analytics Engine, KV) are switched on by uncommenting them in `wrangler.toml`, then committing.
+> - **Secrets and plain-text variables**, including the build-time `VITE_*` values, are set in the dashboard under **Settings → Variables and Secrets**. Dashboard variables are available both to the build and to the Functions.
+> - **`VITE_*` values are baked into the page at build time**, so changing one needs a new deployment. Never put a secret in a `VITE_*` variable: they end up in the browser bundle.
 
 ### 1. Create the Pages project
 
-1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, and pick this repository.
-2. Build settings:
-   - Framework preset: **None**
-   - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Node version: picked up from `.nvmrc` (22)
-3. Deploy. The checker works at this point with no bindings or variables.
+1. Go to **Cloudflare dashboard → Workers & Pages → Create application → Pages → Connect to Git**.
+   - Cloudflare now leads with Workers. If you only see a Workers screen, look for the Pages option.
+2. Authorize the Cloudflare GitHub app for this repository only, then select it.
+3. Use these build settings:
 
-`wrangler.toml` declares `pages_build_output_dir` and holds commented-out binding examples. Bindings can be set there or in the dashboard.
+   | Setting | Value |
+   |---|---|
+   | Project name | `mailcheckr` (matches `name` in `wrangler.toml`) |
+   | Production branch | `main` |
+   | Framework preset | None |
+   | Build command | `npm run build` |
+   | Build output directory | `dist` |
+   | Root directory | *(empty)* |
+
+   The build uses Node 22 from `.nvmrc` and installs from `package-lock.json`. The `functions/` folder is detected automatically.
+4. Click **Save and Deploy**, then open the `*.pages.dev` URL and check `example.com`. You should get **A, 96**: it's a locked-down domain that sends no email. To confirm the security headers:
+   ```bash
+   curl -sI https://<your-project>.pages.dev/ | grep -iE "content-security|strict-transport|referrer"
+   ```
 
 ### 2. Custom subdomain
 
-**Pages project → Custom domains → Set up a domain**, for example `mailcheckr.<your-portfolio-domain>`. The domain is not hard-coded anywhere. Set the `VITE_SITE_URL` build variable if you want a canonical link.
+1. Go to **Pages project → Custom domains → Set up a custom domain**, for example `mailcheckr.<your-portfolio-domain>`.
+   - If that domain's DNS is on Cloudflare, the record is created for you.
+   - Otherwise, add a CNAME pointing to `<your-project>.pages.dev` at your DNS host.
+2. Optional: set the `VITE_SITE_URL` variable (plain text) to the full URL, for a canonical link. Then redeploy: **Deployments → latest → ⋯ → Retry deployment**.
 
-### 3. Rate limiting (recommended)
+The domain is not hard-coded anywhere.
 
-Pages Functions cannot use the Workers rate-limiting binding today, so the main per-IP control is a **WAF rate-limiting rule**, which is included in the free plan:
+### 3. Keep request logging off
 
-**Your zone → Security → WAF → Rate limiting rules → Create rule**
+The domain being checked is part of the `/api/check` URL. In the project settings:
+- Make sure **Workers Logs / Observability is not enabled**.
+- Make sure there are **no Logpush jobs**.
+- Only use `wrangler pages deployment tail` for debugging, knowing it shows request URLs.
 
-- If incoming requests match: *URI Path* starts with `/api/`
-- With the same characteristics: *IP*
-- When rate exceeds: e.g. 20 requests per 10 seconds
-- Then: *Block* for 10 seconds
+This is what lets [docs/PRIVACY.md](docs/PRIVACY.md) promise that looked-up domains are never logged.
 
-The code adds defense in depth:
+### 4. Rate limiting (strongly recommended)
+
+Pages Functions cannot use the Workers rate-limiting binding, so the main per-IP control is a **WAF rate-limiting rule**, which is included in the free plan.
+
+1. Open **the zone for your custom domain → Security → WAF → Rate limiting rules → Create rule**.
+2. Configure it:
+   - **Expression:** `(http.host eq "mailcheckr.<your-portfolio-domain>" and starts_with(http.request.uri.path, "/api/"))`
+   - **Characteristics:** IP
+   - **Rate:** 20 requests per **10 seconds** (the free plan allows one rule with a 10-second period)
+   - **Action:** Block, for 10 seconds
+3. Add a salt for the in-code limiter's IP hashing:
+   - Run `openssl rand -hex 32`.
+   - Go to **Settings → Variables and Secrets → Add**, name it `RL_SALT` and choose type **Secret**.
+   - Set it for Production, and Preview if you use previews. Then redeploy.
+
+The WAF protects only the custom domain; `*.pages.dev` is not behind it. The code adds defense in depth there and everywhere else:
 - **In memory, always on.** A per-isolate limit: 20 checks, 3 AI explanations and 60 events per minute.
-- **KV, optional.** A shared counter, if you bind a KV namespace as `RL_KV`.
-- **Rate-limiting binding.** Used if you ever bind `RATE_LIMITER`, for example when deploying as a Worker.
-
-KV's free tier allows 1,000 writes a day, so KV-backed limiting suits low-traffic deployments.
-
-### 4. Keep request logging off
-
-The domain being checked is part of the `/api/check` URL. Leave **Workers Logs / Logpush** switched off for this project, and only use `wrangler pages deployment tail` for debugging, knowing it shows request URLs. This is what lets [docs/PRIVACY.md](docs/PRIVACY.md) promise that looked-up domains are never logged.
+- **KV, optional.** A shared counter if `RL_KV` is bound (step 7).
+- **Rate-limiting binding.** Used if `RATE_LIMITER` is ever bound, for example when deploying as a Worker.
 
 ### 5. Optional: "Explain in more detail" (Workers AI + Turnstile)
 
-1. **Turnstile:** dashboard → **Turnstile** → **Add widget**, with your subdomain as the hostname and mode *Managed*. Copy the site key and the secret key.
-2. **Pages project → Settings → Bindings → Add → Workers AI**, variable name `AI`.
-3. **Pages project → Settings → Variables and secrets:**
-   - `TURNSTILE_SECRET_KEY` (Secret)
-   - `AI_MODEL` (optional, plain text; default `@cf/meta/llama-3.1-8b-instruct`)
-4. Build variable `VITE_TURNSTILE_SITE_KEY` = the site key. Redeploy so the button appears.
+1. **Turnstile:**
+   - Go to **dashboard → Turnstile → Add widget**.
+   - Add your custom subdomain as a hostname, plus `<your-project>.pages.dev` if you want it to work there.
+   - Choose mode **Managed**, then copy the **site key** and the **secret key**.
+2. **Workers AI binding:** in `wrangler.toml`, uncomment the AI block:
+   ```toml
+   [ai]
+   binding = "AI"
+   ```
+   Commit and merge the change.
+3. In **Settings → Variables and Secrets**, add:
+
+   | Name | Type | Value |
+   |---|---|---|
+   | `TURNSTILE_SECRET_KEY` | Secret | the Turnstile secret key |
+   | `VITE_TURNSTILE_SITE_KEY` | Plain text | the Turnstile site key (public by design) |
+   | `AI_MODEL` | Plain text, optional | a Workers AI model id; default `@cf/meta/llama-3.1-8b-instruct` |
+
+4. Redeploy. The button appears under the results.
+
+The endpoint stays off unless both `AI` and `TURNSTILE_SECRET_KEY` are present. On the free plan, Workers AI has a daily allowance. Once it's used up, requests fail and the page keeps showing the built-in explanations.
 
 ### 6. Optional: owner-only analytics
 
-1. **Visit counts:** dashboard → **Analytics & Logs → Web Analytics → Add a site**. Choose the **manual JavaScript snippet** (not automatic injection, which would ignore Global Privacy Control), copy the `token` value from the snippet, and set the build variable `VITE_CF_BEACON_TOKEN`. MailCheckr injects the beacon only when this is set and the visitor sends no GPC/DNT signal.
-2. **Events:** **Pages project → Settings → Bindings → Add → Analytics Engine**, variable name `ANALYTICS`, dataset `mailcheckr_events`. Set the build variable `VITE_ENABLE_EVENTS=true`.
-3. **Reading the events:** create an API token with only **Account Analytics: Read**, put it and your account ID in `.env.local` (see `.env.example`), and run `npm run analytics:report -- --days=30`.
+1. **Visit counts:**
+   - Go to **Analytics & Logs → Web Analytics → Add a site** and enter your subdomain.
+   - Choose the **manual JavaScript snippet**. Do **not** turn on automatic injection, because that beacon ignores Global Privacy Control.
+   - From the snippet, copy only the `token` value inside `data-cf-beacon`.
+   - Set it as the plain-text variable `VITE_CF_BEACON_TOKEN`.
+
+   MailCheckr injects the beacon only when this is set and the visitor sends no GPC/DNT signal.
+2. **Events:**
+   - In `wrangler.toml`, uncomment:
+     ```toml
+     [[analytics_engine_datasets]]
+     binding = "ANALYTICS"
+     dataset = "mailcheckr_events"
+     ```
+     The dataset is created on the first write.
+   - Set the plain-text variable `VITE_ENABLE_EVENTS` = `true`.
+   - Commit, merge and redeploy.
+3. **Reading the events:**
+   - Go to **My Profile → API Tokens → Create Token → Custom token**.
+   - Give it only the permission **Account → Account Analytics → Read**, scoped to your account.
+   - Copy your **Account ID** from the dashboard sidebar, then run:
+     ```bash
+     cp .env.example .env.local    # fill in CF_ACCOUNT_ID and CF_API_TOKEN_ANALYTICS_READ
+     npm run analytics:report -- --days=7
+     ```
 
 The tool page shows no analytics UI.
 
+### 7. Optional: KV for shared rate-limit counters
+
+1. Go to **Storage & Databases → KV → Create namespace**, for example `mailcheckr-ratelimit`, and copy its ID.
+2. Uncomment the `[[kv_namespaces]]` block in `wrangler.toml`, fill in the `id`, then commit and merge.
+
+KV's free tier allows 1,000 writes a day, so with the WAF rule in place this is usually unnecessary.
+
+### Production, Preview and final checks
+
+- **Variables are set separately for Production and Preview.** Every branch push gets a preview URL, so set the variables for Preview too if you want features to work there. Turnstile also needs the preview hostname on the widget.
+- **Bindings in `wrangler.toml` apply to both** unless you add `[env.preview]` / `[env.production]` sections. If you do, restate every binding in each section, because bindings do not inherit.
+- **If Variables and Secrets is read-only** in your dashboard, define the plain-text values under `[vars]` in `wrangler.toml` instead, and set the `VITE_*` values as build variables.
+- **After adding Turnstile or the beacon,** open the browser console on the live site and confirm there are no Content Security Policy violations.
+- **With GPC switched on** (Brave, or Firefox's setting), confirm that no request goes to `cloudflareinsights.com`.
+
 ### Environment variables and bindings
 
-| Name | Where | Kind | Purpose |
+| Name | Where to set it | Kind | Purpose |
 |---|---|---|---|
-| `VITE_TURNSTILE_SITE_KEY` | Pages build variables | public | Turnstile site key; empty hides the AI button |
-| `VITE_CF_BEACON_TOKEN` | Pages build variables | public | Web Analytics beacon token; empty ships no beacon |
-| `VITE_ENABLE_EVENTS` | Pages build variables | public | `true` sends the four allowlisted events |
-| `VITE_SITE_URL` | Pages build variables | public | Optional canonical URL |
-| `VITE_SOURCE_URL` | Pages build variables | public | Optional footer "Source" link |
-| `TURNSTILE_SECRET_KEY` | Pages secrets / `.dev.vars` | secret | Verifies Turnstile tokens |
-| `RL_SALT` | Pages secrets / `.dev.vars` | secret | Salt for hashing client IPs in rate-limit keys |
-| `AI_MODEL` | Pages variables / `.dev.vars` | plain | Workers AI model id (optional) |
-| `AI` | Pages binding | Workers AI | Enables `/api/explain` |
-| `ANALYTICS` | Pages binding | Analytics Engine | Enables `/api/event` writes |
-| `RL_KV` | Pages binding | KV namespace | Optional shared rate-limit store |
-| `RATE_LIMITER` | Worker binding | Rate limiting | Used if present (not available to Pages Functions today) |
+| `VITE_TURNSTILE_SITE_KEY` | Dashboard variables (build) | public | Turnstile site key; empty hides the AI button |
+| `VITE_CF_BEACON_TOKEN` | Dashboard variables (build) | public | Web Analytics beacon token; empty ships no beacon |
+| `VITE_ENABLE_EVENTS` | Dashboard variables (build) | public | `true` sends the four allowlisted events |
+| `VITE_SITE_URL` | Dashboard variables (build) | public | Optional canonical URL |
+| `VITE_SOURCE_URL` | Dashboard variables (build) | public | Optional footer "Source" link |
+| `TURNSTILE_SECRET_KEY` | Dashboard secrets · `.dev.vars` locally | secret | Verifies Turnstile tokens |
+| `RL_SALT` | Dashboard secrets · `.dev.vars` locally | secret | Salt for hashing client IPs in rate-limit keys |
+| `AI_MODEL` | Dashboard variables · `.dev.vars` locally | plain | Workers AI model id (optional) |
+| `AI` | `wrangler.toml` `[ai]` | Workers AI binding | Enables `/api/explain` |
+| `ANALYTICS` | `wrangler.toml` `[[analytics_engine_datasets]]` | Analytics Engine binding | Enables `/api/event` writes |
+| `RL_KV` | `wrangler.toml` `[[kv_namespaces]]` | KV binding | Optional shared rate-limit store |
+| `RATE_LIMITER` | Worker config only | Rate-limiting binding | Used if present; not available to Pages Functions |
 | `CF_ACCOUNT_ID` | `.env.local` | local only | For `scripts/analytics-report.mjs` |
 | `CF_API_TOKEN_ANALYTICS_READ` | `.env.local` | local only, secret | Read-only token for the report |
 | `AE_DATASET` | `.env.local` | local only | Dataset name (default `mailcheckr_events`) |

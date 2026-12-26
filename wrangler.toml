@@ -1,6 +1,8 @@
-# Cloudflare Pages project config. Bindings that are commented out are optional:
-# uncomment them (or add them in the Pages dashboard) to switch the feature on.
-# The app works with none of them.
+# Cloudflare Pages project config. Cloudflare treats this file as the source of
+# truth: fields defined here are read-only in the dashboard. The bindings below
+# are optional; uncomment one and commit to switch that feature on. The app
+# works with none of them. Secrets and VITE_* build variables are set in the
+# dashboard (Settings > Variables and Secrets), not here. See README > Deploying.
 name = "mailcheckr"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
