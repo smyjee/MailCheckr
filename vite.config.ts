@@ -6,7 +6,7 @@ export default defineConfig({
     sourcemap: false,
   },
   test: {
-    include: ['tests/unit/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.ts', 'tests/functions/**/*.test.ts'],
     environment: 'node',
   },
 });

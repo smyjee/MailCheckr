@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 export type Fixture = Record<string, unknown>;
 
 export function loadFixture(name: string): Fixture {
-  const path = fileURLToPath(new URL(`../fixtures/doh/${name}.json`, import.meta.url));
+  const path = fileURLToPath(new URL(`../fixtures/doh/${name}.json`, import.meta.url).href);
   return JSON.parse(readFileSync(path, 'utf8')) as Fixture;
 }
 
