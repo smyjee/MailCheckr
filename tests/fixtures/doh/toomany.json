@@ -1,0 +1,310 @@
+{
+  "MX fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-toomany.com",
+        "type": 15
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-toomany.com",
+        "type": 15,
+        "TTL": 300,
+        "data": "10 mx1.fixture-toomany.com."
+      }
+    ]
+  },
+  "TXT fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:a.fixture-toomany.com include:b.fixture-toomany.com include:c.fixture-toomany.com include:d.fixture-toomany.com include:e.fixture-toomany.com include:gone1.fixture-toomany.com include:gone2.fixture-toomany.com include:gone3.fixture-toomany.\" \"com mx a -all\""
+      }
+    ]
+  },
+  "TXT a.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "a.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "a.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:a2.fixture-toomany.com ~all\""
+      }
+    ]
+  },
+  "TXT a2.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "a2.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "a2.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 ip4:192.0.2.0/24 ~all\""
+      }
+    ]
+  },
+  "TXT b.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "b.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "b.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 a:send.fixture-toomany.com ~all\""
+      }
+    ]
+  },
+  "TXT c.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "c.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "c.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 exists:%{i}.ip.fixture-toomany.com ~all\""
+      }
+    ]
+  },
+  "TXT d.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "d.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "d.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 mx ~all\""
+      }
+    ]
+  },
+  "TXT e.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "e.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "e.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:e2.fixture-toomany.com ~all\""
+      }
+    ]
+  },
+  "TXT e2.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "e2.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "e2.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 ip4:198.51.100.0/24 ~all\""
+      }
+    ]
+  },
+  "TXT gone1.fixture-toomany.com": {
+    "Status": 3,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "gone1.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Authority": [
+      {
+        "name": "fixture-toomany.com",
+        "type": 6,
+        "TTL": 1800,
+        "data": "ns1.dns-host.net. hostmaster.dns-host.net. 2026120101 10000 2400 604800 1800"
+      }
+    ]
+  },
+  "TXT gone2.fixture-toomany.com": {
+    "Status": 3,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "gone2.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Authority": [
+      {
+        "name": "fixture-toomany.com",
+        "type": 6,
+        "TTL": 1800,
+        "data": "ns1.dns-host.net. hostmaster.dns-host.net. 2026120101 10000 2400 604800 1800"
+      }
+    ]
+  },
+  "TXT gone3.fixture-toomany.com": {
+    "Status": 3,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "gone3.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Authority": [
+      {
+        "name": "fixture-toomany.com",
+        "type": 6,
+        "TTL": 1800,
+        "data": "ns1.dns-host.net. hostmaster.dns-host.net. 2026120101 10000 2400 604800 1800"
+      }
+    ]
+  },
+  "TXT _dmarc.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_dmarc.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_dmarc.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DMARC1; p=quarantine; pct=50; rua=mailto:d@fixture-toomany.com\""
+      }
+    ]
+  },
+  "TXT s1._domainkey.fixture-toomany.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "s1._domainkey.fixture-toomany.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "s1._domainkey.fixture-toomany.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DKIM1; k=rsa; p=MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAN4WneicIWDL3rVNoGPxihrSMn1QHkeTjmxB0NlC7yGJGO31pI/Zqf12bGQ6Hqwa1Smo4d40hvd/EwFQMUHt6y8CAwEAAQ==\""
+      }
+    ]
+  }
+}
