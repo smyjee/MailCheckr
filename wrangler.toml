@@ -1,0 +1,21 @@
+# Cloudflare Pages project config. Bindings that are commented out are optional:
+# uncomment them (or add them in the Pages dashboard) to switch the feature on.
+# The app works with none of them.
+name = "mailcheckr"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+# Optional: Workers AI for "Explain in more detail".
+# [ai]
+# binding = "AI"
+
+# Optional: Workers Analytics Engine for owner-only, allowlisted events.
+# [[analytics_engine_datasets]]
+# binding = "ANALYTICS"
+# dataset = "mailcheckr_events"
+
+# Optional: KV namespace used as the per-IP rate-limit store.
+# [[kv_namespaces]]
+# binding = "RL_KV"
+# id = "<your-kv-namespace-id>"

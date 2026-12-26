@@ -1,0 +1,7 @@
+# Copy to .dev.vars (git-ignored) for `wrangler pages dev`. Never commit real values.
+# Turnstile secret for the AI explain endpoint. These are Cloudflare's public test keys.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# Random string used to hash client IPs for the KV rate limiter.
+RL_SALT=change-me-to-a-long-random-string
+# Optional Workers AI model id.
+AI_MODEL=@cf/meta/llama-3.1-8b-instruct
