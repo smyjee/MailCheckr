@@ -33,7 +33,10 @@ export type Severity = 'good' | 'info' | 'warn' | 'bad';
 
 /** A DNS record the user can copy into their DNS provider. */
 export interface RecordFix {
+  /** Host as most DNS dashboards want it: "@" for the domain itself, or a relative name like "_dmarc". */
   host: string;
+  /** The full name, for dashboards that want it. */
+  fqdn: string;
   type: 'TXT' | 'MX' | 'CNAME';
   value: string;
   /** Plain-English note shown under the record, e.g. "Replace the existing SPF record". */

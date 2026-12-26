@@ -40,7 +40,7 @@ export const SPF_LOOKUP_LIMIT = 10;
 export const SPF_VOID_LIMIT = 2;
 export const SPF_MAX_DEPTH = 10;
 /** Max include/redirect TXT fetches per check. Above the limit of 10 so we can show the real total. */
-export const SPF_MAX_FETCHES = 20;
+export const SPF_MAX_FETCHES = 18;
 
 const MECHANISMS: ReadonlySet<string> = new Set(['all', 'include', 'a', 'mx', 'ptr', 'ip4', 'ip6', 'exists']);
 const DNS_MECHANISMS: ReadonlySet<MechanismKind> = new Set(['include', 'a', 'mx', 'ptr', 'exists']);
