@@ -139,7 +139,9 @@ export function createDohResolver(options: DohOptions = {}): Resolver {
         const res = await doFetch(url.toString(), {
           method: 'GET',
           headers: { accept: 'application/dns-json' },
-          redirect: 'error',
+          // Never follow redirects. ('error' is not supported by the Workers runtime;
+          // with 'manual' a 3xx is simply not ok and is treated as a failure.)
+          redirect: 'manual',
           signal: controller.signal,
         });
         return { ok: res.ok, text: res.ok ? await res.text() : '' };

@@ -109,3 +109,16 @@ describe('createDohResolver', () => {
     expect((await createDohResolver({ fetch: make(' '.repeat(70_000)) }).query('x.fixture.com', 'TXT')).status).toBe('error');
   });
 });
+
+describe('redirect handling', () => {
+  it('never follows redirects from the upstream', async () => {
+    const seen: RequestInit[] = [];
+    const redirecting = (async (_: unknown, init?: RequestInit) => {
+      seen.push(init ?? {});
+      return new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/' } });
+    }) as typeof fetch;
+    const r = createDohResolver({ fetch: redirecting });
+    expect((await r.query('x.fixture.com', 'TXT')).status).toBe('error');
+    expect(seen[0]?.redirect).toBe('manual');
+  });
+});
