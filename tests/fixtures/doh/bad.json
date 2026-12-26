@@ -1,0 +1,74 @@
+{
+  "MX fixture-bad.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-bad.com",
+        "type": 15
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-bad.com",
+        "type": 15,
+        "TTL": 300,
+        "data": "10 mail.fixture-bad.com."
+      }
+    ]
+  },
+  "TXT fixture-bad.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-bad.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-bad.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 +all\""
+      },
+      {
+        "name": "fixture-bad.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 a mx include:sendgrid.net ~all\""
+      }
+    ]
+  },
+  "TXT _dmarc.fixture-bad.com": {
+    "Status": 3,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_dmarc.fixture-bad.com",
+        "type": 16
+      }
+    ],
+    "Authority": [
+      {
+        "name": "fixture-bad.com",
+        "type": 6,
+        "TTL": 1800,
+        "data": "ns1.dns-host.net. hostmaster.dns-host.net. 2026120101 10000 2400 604800 1800"
+      }
+    ]
+  }
+}

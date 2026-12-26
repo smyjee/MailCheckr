@@ -1,0 +1,206 @@
+{
+  "MX fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-edge.com",
+        "type": 15
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-edge.com",
+        "type": 15,
+        "TTL": 300,
+        "data": "10 mx.fixture-edge.com."
+      }
+    ]
+  },
+  "TXT fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-edge.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:loop1.fixture-edge.com redirect=_spf.fixture-edge.com\""
+      }
+    ]
+  },
+  "TXT loop1.fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "loop1.fixture-edge.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "loop1.fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:loop2.fixture-edge.com ~all\""
+      }
+    ]
+  },
+  "TXT loop2.fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "loop2.fixture-edge.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "loop2.fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:loop1.fixture-edge.com ~all\""
+      }
+    ]
+  },
+  "TXT _spf.fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_spf.fixture-edge.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_spf.fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 ip4:203.0.113.0/24 -all\""
+      }
+    ]
+  },
+  "TXT _dmarc.fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_dmarc.fixture-edge.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_dmarc.fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DMARC1; p=reject\""
+      },
+      {
+        "name": "_dmarc.fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DMARC1; p=none\""
+      }
+    ]
+  },
+  "TXT k1._domainkey.fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "k1._domainkey.fixture-edge.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "k1._domainkey.fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DKIM1; k=rsa; p=\""
+      }
+    ]
+  },
+  "TXT k2._domainkey.fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "k2._domainkey.fixture-edge.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "k2._domainkey.fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DKIM1; k=ed25519; p=eULwyA5PfqCAEMrmopWvxfoO2NKxvL3kxiCj6ElGTi8=\""
+      }
+    ]
+  },
+  "TXT custom2026._domainkey.fixture-edge.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "custom2026._domainkey.fixture-edge.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "custom2026._domainkey.fixture-edge.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApWjaGlt+7TUeNazd0feLC1BYipBnLTCN1E+Myyj+gSzx3UhRuA+2h84uvZrH3U5tXEXvhrr+AlySrpqce8l/6z7410EXcfI9zw8z7DDhIt2WoTI1rNnP49P1J0pDjlI+ZEMl7XNvpFxO46p2bhnHkASVrEXa+9DAZtlUnBZNrTksqYTN5fJHcpuZ1HS3rFUH2\" \"05lOSBfoFCETnj+eVy/PVb4rBvqMItzcHVZYYqn8x+wEDIpFk0Jn8dJh8265Ih5EMYLchRIgiBIAZXpCtPrZnsftIX9YukNMJTlTALuY3+uNDykhK8j0mYJR2Q9ZCfnv/1pQfUQi566WXjdRk+ftQIDAQAB\""
+      }
+    ]
+  }
+}

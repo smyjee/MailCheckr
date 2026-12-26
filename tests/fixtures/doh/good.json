@@ -1,0 +1,262 @@
+{
+  "MX fixture-good.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-good.com",
+        "type": 15
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-good.com",
+        "type": 15,
+        "TTL": 300,
+        "data": "1 aspmx.l.google.com."
+      },
+      {
+        "name": "fixture-good.com",
+        "type": 15,
+        "TTL": 300,
+        "data": "5 alt1.aspmx.l.google.com."
+      },
+      {
+        "name": "fixture-good.com",
+        "type": 15,
+        "TTL": 300,
+        "data": "10 alt3.aspmx.l.google.com."
+      }
+    ]
+  },
+  "TXT fixture-good.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-good.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-good.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:_spf.google.com -all\""
+      },
+      {
+        "name": "fixture-good.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"google-site-verification=Zx9fixtureToken\""
+      }
+    ]
+  },
+  "TXT _spf.google.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_spf.google.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_spf.google.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:_netblocks.google.com include:_netblocks2.google.com include:_netblocks3.google.com ~all\""
+      }
+    ]
+  },
+  "TXT _netblocks.google.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_netblocks.google.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_netblocks.google.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 ip4:35.190.247.0/24 ip4:64.233.160.0/19 ip4:66.102.0.0/20 ip4:66.249.80.0/20 ip4:72.14.192.0/18 ip4:74.125.0.0/16 ip4:108.177.8.0/21 ip4:173.194.0.0/16 ip4:209.85.128.0/17 ip4:216.58.192.0/19 ip4:216.239.32.0/19 ~all\""
+      }
+    ]
+  },
+  "TXT _netblocks2.google.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_netblocks2.google.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_netblocks2.google.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 ip6:2001:4860:4000::/36 ip6:2404:6800:4000::/36 ip6:2607:f8b0:4000::/36 ip6:2800:3f0:4000::/36 ip6:2a00:1450:4000::/36 ip6:2c0f:fb50:4000::/36 ~all\""
+      }
+    ]
+  },
+  "TXT _netblocks3.google.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_netblocks3.google.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_netblocks3.google.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 ip4:172.217.0.0/19 ip4:172.217.32.0/20 ip4:172.217.128.0/19 ip4:108.177.96.0/19 ip4:35.191.0.0/16 ip4:130.211.0.0/22 ~all\""
+      }
+    ]
+  },
+  "TXT _dmarc.fixture-good.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_dmarc.fixture-good.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_dmarc.fixture-good.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DMARC1; p=reject; sp=reject; pct=100; rua=mailto:dmarc-reports@fixture-good.com; adkim=s; aspf=s\""
+      }
+    ]
+  },
+  "TXT google._domainkey.fixture-good.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "google._domainkey.fixture-good.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "google._domainkey.fixture-good.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApWjaGlt+7TUeNazd0feLC1BYipBnLTCN1E+Myyj+gSzx3UhRuA+2h84uvZrH3U5tXEXvhrr+AlySrpqce8l/6z7410EXcfI9zw8z7DDhIt2WoTI1rNnP49P1J0pDjlI+ZEMl7XNvpFxO46p2bhnHkASVrEXa+9DAZtlUnBZNrTksqYTN5fJHcpuZ1HS3rFUH2\" \"05lOSBfoFCETnj+eVy/PVb4rBvqMItzcHVZYYqn8x+wEDIpFk0Jn8dJh8265Ih5EMYLchRIgiBIAZXpCtPrZnsftIX9YukNMJTlTALuY3+uNDykhK8j0mYJR2Q9ZCfnv/1pQfUQi566WXjdRk+ftQIDAQAB\""
+      }
+    ]
+  },
+  "TXT _mta-sts.fixture-good.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_mta-sts.fixture-good.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_mta-sts.fixture-good.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=STSv1; id=20261201T000000\""
+      }
+    ]
+  },
+  "TXT _smtp._tls.fixture-good.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_smtp._tls.fixture-good.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_smtp._tls.fixture-good.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=TLSRPTv1; rua=mailto:tls-reports@fixture-good.com\""
+      }
+    ]
+  },
+  "TXT default._bimi.fixture-good.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "default._bimi.fixture-good.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "default._bimi.fixture-good.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=BIMI1; l=https://fixture-good.com/brand/logo.svg; a=\""
+      }
+    ]
+  }
+}

@@ -4,18 +4,88 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Check how well your domain is protected against email spoofing, with plain-English fixes." />
-    <title>MailCheckr: email spoofing protection checker</title>
+    <meta name="description" content="Free check of how well your domain is protected against email spoofing, with plain-English fixes and copy-paste DNS records." />
+    <title>MailCheckr: is your domain protected against email spoofing?</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/theme-init.js"></script>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+    <!-- Slot for the shared portfolio header. Leave empty when the tool runs on its own. -->
     <div id="site-header" data-slot="portfolio-header"></div>
+
+    <header class="tool-bar">
+      <a class="brand" href="/" aria-label="MailCheckr home"><span class="brand-mark" aria-hidden="true">✉</span> MailCheckr</a>
+      <button type="button" id="theme-toggle" class="ghost" aria-pressed="false">Dark mode</button>
+    </header>
+
     <main id="main" tabindex="-1">
-      <h1>MailCheckr</h1>
-      <p>Coming soon: check your domain's email spoofing protection.</p>
+      <section class="hero" aria-labelledby="page-title">
+        <h1 id="page-title">Can someone send email pretending to be you?</h1>
+        <p class="lede">
+          Enter your business domain. We check the email security records in its DNS, score how well it is protected against spoofing,
+          and tell you exactly what to fix, with records you can copy and paste.
+        </p>
+
+        <form id="check-form" class="check-form" novalidate>
+          <label for="domain">Your domain</label>
+          <div class="input-row">
+            <input id="domain" name="domain" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourbusiness.com" aria-describedby="domain-hint domain-error" required />
+            <button type="submit" id="check-button" class="primary">Check my domain</button>
+          </div>
+          <p id="domain-hint" class="hint">Just the domain, like <span class="mono">yourbusiness.com</span>. You can also paste an email address or a website link.</p>
+          <p id="domain-error" class="field-error" hidden></p>
+
+          <details class="advanced">
+            <summary>Advanced: I know my DKIM selector</summary>
+            <label for="selector">DKIM selector</label>
+            <input id="selector" name="selector" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="for example s1 or google" aria-describedby="selector-hint" />
+            <p id="selector-hint" class="hint">
+              Find it in the headers of an email you sent: look for <span class="mono">s=</span> in the <span class="mono">DKIM-Signature</span> line. We also try common ones automatically.
+            </p>
+          </details>
+        </form>
+
+        <p class="privacy-note">
+          Private by design: we look up public DNS records through Cloudflare's DNS-over-HTTPS and never store the domains you check.
+          <a href="/privacy.html">Privacy details</a>
+        </p>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="results" class="results" aria-labelledby="results-title" hidden>
+        <h2 id="results-title" tabindex="-1">Results</h2>
+        <div id="results-body"></div>
+      </section>
+
+      <section class="how" aria-labelledby="how-title">
+        <h2 id="how-title">How the score works</h2>
+        <p>Your score out of 100 adds up points for each protection. Every point is explained in your results under “Why this score”.</p>
+        <table class="rubric">
+          <caption class="visually-hidden">Points available per check</caption>
+          <thead><tr><th scope="col">Check</th><th scope="col">What it does</th><th scope="col" class="num">Points</th></tr></thead>
+          <tbody>
+            <tr><td>DMARC</td><td>Tells receivers to reject or quarantine email that fails the checks below, and sends you reports.</td><td class="num">35</td></tr>
+            <tr><td>SPF</td><td>Lists the servers allowed to send email as your domain.</td><td class="num">30</td></tr>
+            <tr><td>DKIM</td><td>Adds a tamper-proof signature to your email.</td><td class="num">20</td></tr>
+            <tr><td>MX</td><td>Says where your email is delivered, or that you receive none.</td><td class="num">5</td></tr>
+            <tr><td>Extras</td><td>MTA-STS (3), TLS reporting (2), BIMI logo (2), DNSSEC (3).</td><td class="num">10</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Grades: A 90+, B 80+, C 65+, D 50+, F below 50. Without a DMARC policy of quarantine or reject, the score is capped at 64,
+          because anyone can still spoof the domain. An SPF record ending in “+all” caps it at 49.
+        </p>
+      </section>
     </main>
+
+    <footer class="tool-footer">
+      <p>MailCheckr checks public DNS records only. It cannot see your email or your account settings.</p>
+      <nav aria-label="Footer"><a href="/privacy.html">Privacy</a> · <a id="source-link" href="https://github.com/smyjee/MailCheckr">Source</a></nav>
+    </footer>
+    <!-- Slot for the shared portfolio footer. -->
     <div id="site-footer" data-slot="portfolio-footer"></div>
   </body>
 </html>

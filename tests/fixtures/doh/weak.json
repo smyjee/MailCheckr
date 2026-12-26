@@ -1,0 +1,146 @@
+{
+  "MX fixture-weak.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-weak.com",
+        "type": 15
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-weak.com",
+        "type": 15,
+        "TTL": 300,
+        "data": "0 fixture-weak-com.mail.protection.outlook.com."
+      }
+    ]
+  },
+  "TXT fixture-weak.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "fixture-weak.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "fixture-weak.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 include:spf.protection.outlook.com ptr ~all\""
+      },
+      {
+        "name": "fixture-weak.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"MS=ms12345678\""
+      }
+    ]
+  },
+  "TXT spf.protection.outlook.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "spf.protection.outlook.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "spf.protection.outlook.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 ip4:40.92.0.0/15 ip4:40.107.0.0/16 ip4:52.100.0.0/15 ip4:52.102.0.0/16 ip4:104.47.0.0/17 ip6:2a01:111:f400::/48 ip6:2a01:111:f403::/49 include:spfd.protection.outlook.com -all\""
+      }
+    ]
+  },
+  "TXT spfd.protection.outlook.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "spfd.protection.outlook.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "spfd.protection.outlook.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=spf1 ip4:51.4.72.0/24 ip4:51.5.72.0/24 ip4:51.5.80.0/27 ip4:51.4.80.0/27 -all\""
+      }
+    ]
+  },
+  "TXT _dmarc.fixture-weak.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "_dmarc.fixture-weak.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "_dmarc.fixture-weak.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DMARC1; p=none\""
+      }
+    ]
+  },
+  "TXT selector1._domainkey.fixture-weak.com": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "selector1._domainkey.fixture-weak.com",
+        "type": 16
+      }
+    ],
+    "Answer": [
+      {
+        "name": "selector1._domainkey.fixture-weak.com",
+        "type": 5,
+        "TTL": 3600,
+        "data": "selector1-fixture-weak-com._domainkey.fixtureweak.onmicrosoft.com."
+      },
+      {
+        "name": "selector1._domainkey.fixture-weak.com",
+        "type": 16,
+        "TTL": 300,
+        "data": "\"v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDMpa4fvMDJlZy0asq+9V68HdzRIEbfVNu8p88nXqxhwyEHQE4xPMtFFNDgoFlpXJ+mAMz9AMymgEwrO8CWWJZv6Lp6xvC5egg+VVcSVbxSzpe/j05uL0fDmcey2VMpw8Ms+OYPzz/QBQhhaI17mWRuI2cj3bAcsoaemXo7Ajn8LwIDAQAB\""
+      }
+    ]
+  }
+}
