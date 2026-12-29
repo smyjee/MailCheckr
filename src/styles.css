@@ -530,30 +530,6 @@ th {
   font-weight: 700;
 }
 
-.explain {
-  margin-top: 2rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.explain h2 {
-  margin-top: 0;
-}
-.ai-output {
-  white-space: pre-wrap;
-  border-left: 4px solid var(--accent-soft);
-  padding-left: 1rem;
-}
-.ai-label {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-.turnstile-box {
-  margin: 0.75rem 0;
-  min-height: 0;
-}
-
 .technical {
   margin-top: 2rem;
   border: 1px solid var(--border);

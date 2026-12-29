@@ -1,20 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
-import { checkFixture } from '../helpers/run';
+import { expect, test } from '@playwright/test';
+import { routeDoh } from '../helpers/dohRoute';
 
-async function mockCheck(page: Page, fixture: string, domain: string) {
-  const { report } = await checkFixture(fixture, domain);
-  const calls: string[] = [];
-  await page.route('**/api/check?**', (route) => {
-    calls.push(route.request().url());
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(report) });
-  });
-  await page.route('**/api/event', (route) => route.fulfill({ status: 204 }));
-  return calls;
-}
+// The real checker runs in the browser; only Cloudflare DoH is answered from fixtures.
 
 test('checks a domain, shows fixes with copy buttons and technical details', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  const calls = await mockCheck(page, 'weak', 'fixture-weak.com');
+  const calls = await routeDoh(page, 'weak');
+  const otherRequests: string[] = [];
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.hostname !== 'localhost' && u.hostname !== 'cloudflare-dns.com') otherRequests.push(u.origin);
+  });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('pretending to be you');
 
@@ -24,10 +20,14 @@ test('checks a domain, shows fixes with copy buttons and technical details', asy
   await expect(page.locator('#domain-error')).toContainText('cannot be checked');
   expect(calls).toHaveLength(0);
 
-  await page.getByLabel('Your domain').fill('https://www.Fixture-Weak.com/contact');
+  await page.getByLabel('Your domain').fill('https://Fixture-Weak.com/contact');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Results for fixture-weak.com' })).toBeFocused();
-  expect(new URL(calls[0]!).searchParams.get('domain')).toBe('www.fixture-weak.com');
+  expect(calls.map((u) => new URL(u).searchParams.get('name'))).toContain('fixture-weak.com');
+  expect(calls.every((u) => u.startsWith('https://cloudflare-dns.com/dns-query?'))).toBe(true);
+  expect(otherRequests).toEqual([]);
+  // The domain is never put in the page URL
+  expect(page.url()).not.toContain('fixture-weak');
   await expect(page.locator('.grade-letter')).toHaveText('D');
   await expect(page.getByRole('status')).toContainText('grade D');
 
@@ -44,7 +44,7 @@ test('checks a domain, shows fixes with copy buttons and technical details', asy
 });
 
 test('renders hostile DNS values as inert text', async ({ page }) => {
-  await mockCheck(page, 'hostile', 'fixture-hostile.com');
+  await routeDoh(page, 'hostile');
   let dialogs = 0;
   page.on('dialog', (d) => {
     dialogs++;
@@ -69,4 +69,13 @@ test('theme toggle switches and remembers dark mode', async ({ page }) => {
   expect(after).not.toBe(before);
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(after);
+});
+
+test('explains clearly when Cloudflare DNS is blocked', async ({ page }) => {
+  await page.route('https://cloudflare-dns.com/**', (route) => route.abort('blockedbyclient'));
+  await page.goto('/');
+  await page.getByLabel('Your domain').fill('fixture-good.com');
+  await page.getByRole('button', { name: 'Check my domain' }).click();
+  await expect(page.getByRole('status')).toContainText('Could not reach Cloudflare DNS');
+  await expect(page.locator('#results')).toBeHidden();
 });

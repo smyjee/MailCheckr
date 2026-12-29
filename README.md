@@ -44,34 +44,35 @@ If a domain sends no email, MailCheckr recognizes it and recommends the three-re
 
 ## How it works
 
-```
-Browser (static Vite + TypeScript, no framework)
-   │  GET /api/check?domain=example.com[&selector=s1]
-   ▼
-Cloudflare Pages Function ──────────► https://cloudflare-dns.com/dns-query   (the ONLY upstream)
-   │  validate → rate-limit → look up (≤50 queries, 3 s timeouts, 8 s deadline)
-   │  → parse → score → templated findings
-   ▼
-JSON report (no-store) → rendered with textContent only
+MailCheckr is a **fully static site**: there is no server code at all.
 
-Optional:
-  POST /api/explain  Turnstile + rate limit → Workers AI (public records + findings only) → plain text
-  POST /api/event    4 allowlisted events → Workers Analytics Engine (owner-only)
+```
+Visitor's browser
+  │  1. validate the domain (strict, see below)
+  │  2. query public DNS records directly:
+  ├──────────────► https://cloudflare-dns.com/dns-query   (the ONLY place lookups go)
+  │  3. parse → score → plain-English findings, all locally
+  ▼
+Results rendered with textContent only
+
+Cloudflare Workers static assets: serves index.html, JS, CSS and _headers. No Worker script runs.
 ```
 
-- **The checker logic is pure TypeScript** (`src/core/`), shared by the browser (for identical domain validation) and the Function.
-- **It never fetches the domain being checked**, or any URL built from user input. Every lookup is a DoH JSON query to one fixed endpoint.
-- **It works fully without AI.** All explanations are deterministic templates. AI is an opt-in extra behind a button.
+- **The checker logic is pure TypeScript** (`src/core/`) and runs in the browser. Lookups use Cloudflare's public DNS-over-HTTPS JSON API, which allows browser requests (CORS).
+- **MailCheckr's own site never receives the domain.** It only serves static files, and the domain is never put in the page URL.
+- **It never fetches the domain being checked,** or any URL built from user input. Every lookup is a DoH query to one fixed endpoint, with the name passed only as a query parameter.
+- **Every explanation is a deterministic template:** no AI, no third-party calls.
 
 ## Security and privacy
 
-- **Strict domain validation** is the same on client and server: punycode for IDN; rejects IPs in every spelling, `localhost`, single labels and reserved suffixes (`.local`, `.internal`, `.arpa`, …).
-- **One fixed upstream.** There are per-request caps on queries and SPF recursion, and a timeout on every call.
-- **Rate limits** come from a Cloudflare WAF rule (recommended), plus layered in-code limits.
-- **Turnstile** guards the AI endpoint.
-- **A strict CSP** allows no inline scripts and only Turnstile and the analytics beacon as third parties. The site also sets HSTS, `nosniff`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy` and `frame-ancestors 'none'`.
-- **DNS values are untrusted.** They are rendered only as text, and sent to the AI only as escaped JSON data, with instructions to treat them as data.
-- **Looked-up domains are never logged or stored**, results are not cached, and the domain is never put in the page URL. See [docs/PRIVACY.md](docs/PRIVACY.md).
+- **Strict domain validation:** punycode for IDN; rejects IPs in every spelling, `localhost`, single labels and reserved suffixes (`.local`, `.internal`, `.arpa`, …).
+- **One fixed upstream:**
+  - per-check caps on queries (≤ 50) and SPF recursion (depth 10, ≤ 18 include fetches)
+  - a 3 s timeout on every lookup and an 8 s deadline overall
+  - redirects are never followed
+- **Strict CSP:** no inline scripts. `script-src` allows only our bundle and the optional Web Analytics beacon, and `connect-src` allows only Cloudflare DoH and the analytics endpoint. The site also sets HSTS, `nosniff`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy` and `frame-ancestors 'none'`.
+- **DNS values are untrusted:** they are rendered only as text, and ESLint bans HTML sinks.
+- **No server, so nothing to log or store.** Observability is disabled in `wrangler.jsonc`. Cloudflare DoH does see the names looked up and the visitor's IP, as any DNS resolver does, and this is disclosed. See [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ## Local development
 
@@ -79,194 +80,71 @@ Requirements: Node 20 or later (the repo pins 22 in `.nvmrc`).
 
 ```bash
 npm install
-npm run dev          # front end only, at http://localhost:5173 (no API)
-npm run dev:full     # build + `wrangler pages dev dist`: front end and Functions at http://localhost:8788
+npm run dev          # http://localhost:5173, with real lookups to Cloudflare DoH
+npm run preview:cf   # build + `wrangler dev`: serves dist/ exactly as Cloudflare will, with _headers applied
 ```
 
-`dev:full` performs real lookups through Cloudflare DoH. To try the optional features locally:
-
-```bash
-cp .dev.vars.example .dev.vars      # server-side secrets for wrangler (git-ignored)
-cp .env.example .env.local          # build-time VITE_* settings (git-ignored)
-```
-
-Cloudflare publishes Turnstile test keys that always pass: site key `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`. To use Workers AI locally, run `npx wrangler pages dev dist --ai=AI`. This uses your Cloudflare account and is billed as normal Workers AI usage.
-
-> `wrangler pages dev` prints request URLs, including `?domain=`, to your own terminal. That is local only, but worth knowing.
+Optional build-time settings go in `.env.local` (git-ignored; see `.env.example`). All of them are public by design, because they end up in the browser bundle.
 
 ## Tests
 
 ```bash
 npm run lint        # ESLint (also bans innerHTML-style sinks)
-npm run typecheck   # tsc for the browser code and, separately, for the Functions (Workers types)
-npm test            # Vitest: unit + Function tests, offline, using recorded-shape DoH JSON fixtures
-npm run test:e2e    # Playwright smoke test (chromium, --trace off), API mocked from fixtures
+npm run typecheck   # tsc
+npm test            # Vitest, offline, using recorded-shape DoH JSON fixtures
+npm run test:e2e    # Playwright smoke tests (chromium, --trace off)
 npm run check       # lint + typecheck + unit tests
 ```
 
-- **No test touches the network.** Fixtures in `tests/fixtures/doh/` are hand-curated in the exact `application/dns-json` shape Cloudflare returns, covering a well-configured domain, a typical weak small-business setup, a broken one, SPF over the lookup limit, a parked domain, edge cases and hostile TXT content.
+- **Unit tests never touch the network.** Fixtures in `tests/fixtures/doh/` are hand-curated in the exact `application/dns-json` shape Cloudflare returns. They cover a well-configured domain, a typical weak small-business setup, a broken one, SPF over the lookup limit, a parked domain, edge cases and hostile TXT content.
+- **The e2e tests run the real checker in the browser** and answer its Cloudflare DoH requests from the same fixtures. They also assert that nothing else is contacted, and cover the case where Cloudflare DNS is blocked.
 - **The first Playwright run needs a browser:** `npx playwright install chromium`.
 - **To regenerate the README screenshots:** `SCREENSHOTS=1 npx playwright test screenshots --trace off`.
 
 ## Deploying to Cloudflare (free tier)
 
-MailCheckr is a Cloudflare Pages project with Pages Functions. The core checker needs no bindings, variables or secrets. Every optional feature can be added later.
+MailCheckr deploys exactly like a plain static site: Cloudflare Workers with static assets and no Worker script. `wrangler.jsonc` holds the whole configuration. There are no bindings or secrets, and nothing to rate-limit, because all the work happens in visitors' browsers.
 
-> **Where settings live.** This repo contains a `wrangler.toml`, which Cloudflare treats as the source of truth for the Pages project: fields defined in it show as read-only in the dashboard. So:
-> - **Bindings** (Workers AI, Analytics Engine, KV) are switched on by uncommenting them in `wrangler.toml`, then committing.
-> - **Secrets and plain-text variables**, including the build-time `VITE_*` values, are set in the dashboard under **Settings → Variables and Secrets**. Dashboard variables are available both to the build and to the Functions.
-> - **`VITE_*` values are baked into the page at build time**, so changing one needs a new deployment. Never put a secret in a `VITE_*` variable: they end up in the browser bundle.
+### 1. Deploy
 
-### 1. Create the Pages project
+```bash
+npx wrangler login      # once, opens your browser
+npm run deploy          # builds, then `wrangler deploy`
+```
 
-1. Go to **Cloudflare dashboard → Workers & Pages → Create application → Pages → Connect to Git**.
-   - Cloudflare now leads with Workers. If you only see a Workers screen, look for the Pages option.
-2. Authorize the Cloudflare GitHub app for this repository only, then select it.
-3. Use these build settings:
+The first deploy creates a Worker called `mailcheckr`. Wrangler prints its URL, `https://mailcheckr.<your-subdomain>.workers.dev`. Open it and check `example.com`: you should get **A, 96**, because it's a locked-down domain that sends no email.
 
-   | Setting | Value |
-   |---|---|
-   | Project name | `mailcheckr` (matches `name` in `wrangler.toml`) |
-   | Production branch | `main` |
-   | Framework preset | None |
-   | Build command | `npm run build` |
-   | Build output directory | `dist` |
-   | Root directory | *(empty)* |
-
-   The build uses Node 22 from `.nvmrc` and installs from `package-lock.json`. The `functions/` folder is detected automatically.
-4. Click **Save and Deploy**, then open the `*.pages.dev` URL and check `example.com`. You should get **A, 96**: it's a locked-down domain that sends no email. To confirm the security headers:
-   ```bash
-   curl -sI https://<your-project>.pages.dev/ | grep -iE "content-security|strict-transport|referrer"
-   ```
+To deploy on every push instead, use **Workers & Pages → mailcheckr → Settings → Build → Connect** (Workers Builds), with build command `npm run build` and deploy command `npx wrangler deploy`.
 
 ### 2. Custom subdomain
 
-1. Go to **Pages project → Custom domains → Set up a custom domain**, for example `mailcheckr.<your-portfolio-domain>`.
-   - If that domain's DNS is on Cloudflare, the record is created for you.
-   - Otherwise, add a CNAME pointing to `<your-project>.pages.dev` at your DNS host.
-2. Optional: set the `VITE_SITE_URL` variable (plain text) to the full URL, for a canonical link. Then redeploy: **Deployments → latest → ⋯ → Retry deployment**.
+**Workers & Pages → mailcheckr → Settings → Domains & Routes → Add → Custom domain**, for example `mailcheckr.<your-portfolio-domain>`. The domain must be on Cloudflare, and DNS and the certificate are set up automatically. The domain is not hard-coded anywhere. Optionally, set `VITE_SITE_URL` in `.env.local` before deploying, for a canonical link.
 
-The domain is not hard-coded anywhere.
+### 3. Optional: visit counts (Cloudflare Web Analytics)
 
-### 3. Keep request logging off
+1. **Analytics & Logs → Web Analytics → Add a site**, then choose the **manual JavaScript snippet**. Do not turn on automatic injection, because that beacon ignores Global Privacy Control.
+2. Copy only the `token` value from the snippet's `data-cf-beacon` attribute.
+3. Put `VITE_CF_BEACON_TOKEN=<token>` in `.env.local` (or in the Workers Builds build variables), then redeploy.
 
-The domain being checked is part of the `/api/check` URL. In the project settings:
-- Make sure **Workers Logs / Observability is not enabled**.
-- Make sure there are **no Logpush jobs**.
-- Only use `wrangler pages deployment tail` for debugging, knowing it shows request URLs.
+MailCheckr loads the beacon only when the token is set and the visitor sends no GPC/DNT signal. The tool page shows no analytics UI.
 
-This is what lets [docs/PRIVACY.md](docs/PRIVACY.md) promise that looked-up domains are never logged.
+### 4. Check the live site
 
-### 4. Rate limiting (strongly recommended)
+```bash
+curl -sI https://mailcheckr.<your-portfolio-domain>/ | grep -iE "content-security|strict-transport|referrer"
+```
 
-Pages Functions cannot use the Workers rate-limiting binding, so the main per-IP control is a **WAF rate-limiting rule**, which is included in the free plan.
+Then open the browser console on the live site and run a check. There should be no Content Security Policy errors, and the only outside requests should go to `cloudflare-dns.com` (plus `cloudflareinsights.com` if analytics is on).
 
-1. Open **the zone for your custom domain → Security → WAF → Rate limiting rules → Create rule**.
-2. Configure it:
-   - **Expression:** `(http.host eq "mailcheckr.<your-portfolio-domain>" and starts_with(http.request.uri.path, "/api/"))`
-   - **Characteristics:** IP
-   - **Rate:** 20 requests per **10 seconds** (the free plan allows one rule with a 10-second period)
-   - **Action:** Block, for 10 seconds
-3. Add a salt for the in-code limiter's IP hashing:
-   - Run `openssl rand -hex 32`.
-   - Go to **Settings → Variables and Secrets → Add**, name it `RL_SALT` and choose type **Secret**.
-   - Set it for Production, and Preview if you use previews. Then redeploy.
+### Build-time settings
 
-The WAF protects only the custom domain; `*.pages.dev` is not behind it. The code adds defense in depth there and everywhere else:
-- **In memory, always on.** A per-isolate limit: 20 checks, 3 AI explanations and 60 events per minute.
-- **KV, optional.** A shared counter if `RL_KV` is bound (step 7).
-- **Rate-limiting binding.** Used if `RATE_LIMITER` is ever bound, for example when deploying as a Worker.
+| Name | Purpose |
+|---|---|
+| `VITE_CF_BEACON_TOKEN` | Web Analytics beacon token. Empty ships no beacon |
+| `VITE_SITE_URL` | Optional canonical URL |
+| `VITE_SOURCE_URL` | Optional footer "Source" link |
 
-### 5. Optional: "Explain in more detail" (Workers AI + Turnstile)
-
-1. **Turnstile:**
-   - Go to **dashboard → Turnstile → Add widget**.
-   - Add your custom subdomain as a hostname, plus `<your-project>.pages.dev` if you want it to work there.
-   - Choose mode **Managed**, then copy the **site key** and the **secret key**.
-2. **Workers AI binding:** in `wrangler.toml`, uncomment the AI block:
-   ```toml
-   [ai]
-   binding = "AI"
-   ```
-   Commit and merge the change.
-3. In **Settings → Variables and Secrets**, add:
-
-   | Name | Type | Value |
-   |---|---|---|
-   | `TURNSTILE_SECRET_KEY` | Secret | the Turnstile secret key |
-   | `VITE_TURNSTILE_SITE_KEY` | Plain text | the Turnstile site key (public by design) |
-   | `AI_MODEL` | Plain text, optional | a Workers AI model id; default `@cf/meta/llama-3.1-8b-instruct` |
-
-4. Redeploy. The button appears under the results.
-
-The endpoint stays off unless both `AI` and `TURNSTILE_SECRET_KEY` are present. On the free plan, Workers AI has a daily allowance. Once it's used up, requests fail and the page keeps showing the built-in explanations.
-
-### 6. Optional: owner-only analytics
-
-1. **Visit counts:**
-   - Go to **Analytics & Logs → Web Analytics → Add a site** and enter your subdomain.
-   - Choose the **manual JavaScript snippet**. Do **not** turn on automatic injection, because that beacon ignores Global Privacy Control.
-   - From the snippet, copy only the `token` value inside `data-cf-beacon`.
-   - Set it as the plain-text variable `VITE_CF_BEACON_TOKEN`.
-
-   MailCheckr injects the beacon only when this is set and the visitor sends no GPC/DNT signal.
-2. **Events:**
-   - In `wrangler.toml`, uncomment:
-     ```toml
-     [[analytics_engine_datasets]]
-     binding = "ANALYTICS"
-     dataset = "mailcheckr_events"
-     ```
-     The dataset is created on the first write.
-   - Set the plain-text variable `VITE_ENABLE_EVENTS` = `true`.
-   - Commit, merge and redeploy.
-3. **Reading the events:**
-   - Go to **My Profile → API Tokens → Create Token → Custom token**.
-   - Give it only the permission **Account → Account Analytics → Read**, scoped to your account.
-   - Copy your **Account ID** from the dashboard sidebar, then run:
-     ```bash
-     cp .env.example .env.local    # fill in CF_ACCOUNT_ID and CF_API_TOKEN_ANALYTICS_READ
-     npm run analytics:report -- --days=7
-     ```
-
-The tool page shows no analytics UI.
-
-### 7. Optional: KV for shared rate-limit counters
-
-1. Go to **Storage & Databases → KV → Create namespace**, for example `mailcheckr-ratelimit`, and copy its ID.
-2. Uncomment the `[[kv_namespaces]]` block in `wrangler.toml`, fill in the `id`, then commit and merge.
-
-KV's free tier allows 1,000 writes a day, so with the WAF rule in place this is usually unnecessary.
-
-### Production, Preview and final checks
-
-- **Variables are set separately for Production and Preview.** Every branch push gets a preview URL, so set the variables for Preview too if you want features to work there. Turnstile also needs the preview hostname on the widget.
-- **Bindings in `wrangler.toml` apply to both** unless you add `[env.preview]` / `[env.production]` sections. If you do, restate every binding in each section, because bindings do not inherit.
-- **If Variables and Secrets is read-only** in your dashboard, define the plain-text values under `[vars]` in `wrangler.toml` instead, and set the `VITE_*` values as build variables.
-- **After adding Turnstile or the beacon,** open the browser console on the live site and confirm there are no Content Security Policy violations.
-- **With GPC switched on** (Brave, or Firefox's setting), confirm that no request goes to `cloudflareinsights.com`.
-
-### Environment variables and bindings
-
-| Name | Where to set it | Kind | Purpose |
-|---|---|---|---|
-| `VITE_TURNSTILE_SITE_KEY` | Dashboard variables (build) | public | Turnstile site key; empty hides the AI button |
-| `VITE_CF_BEACON_TOKEN` | Dashboard variables (build) | public | Web Analytics beacon token; empty ships no beacon |
-| `VITE_ENABLE_EVENTS` | Dashboard variables (build) | public | `true` sends the four allowlisted events |
-| `VITE_SITE_URL` | Dashboard variables (build) | public | Optional canonical URL |
-| `VITE_SOURCE_URL` | Dashboard variables (build) | public | Optional footer "Source" link |
-| `TURNSTILE_SECRET_KEY` | Dashboard secrets · `.dev.vars` locally | secret | Verifies Turnstile tokens |
-| `RL_SALT` | Dashboard secrets · `.dev.vars` locally | secret | Salt for hashing client IPs in rate-limit keys |
-| `AI_MODEL` | Dashboard variables · `.dev.vars` locally | plain | Workers AI model id (optional) |
-| `AI` | `wrangler.toml` `[ai]` | Workers AI binding | Enables `/api/explain` |
-| `ANALYTICS` | `wrangler.toml` `[[analytics_engine_datasets]]` | Analytics Engine binding | Enables `/api/event` writes |
-| `RL_KV` | `wrangler.toml` `[[kv_namespaces]]` | KV binding | Optional shared rate-limit store |
-| `RATE_LIMITER` | Worker config only | Rate-limiting binding | Used if present; not available to Pages Functions |
-| `CF_ACCOUNT_ID` | `.env.local` | local only | For `scripts/analytics-report.mjs` |
-| `CF_API_TOKEN_ANALYTICS_READ` | `.env.local` | local only, secret | Read-only token for the report |
-| `AE_DATASET` | `.env.local` | local only | Dataset name (default `mailcheckr_events`) |
-
-`.dev.vars` and `.env*` are git-ignored. Only the `.example` versions are committed.
+All three are public (they end up in the JavaScript bundle). There are no secrets. `.env*` files are git-ignored, and only `.env.example` is committed.
 
 ## Fitting into a portfolio site
 
@@ -279,11 +157,9 @@ Each page has empty `#site-header` and `#site-footer` slots (`data-slot="portfol
 ```
 src/core/        pure checker logic: domain validation, SPF/DMARC/DKIM/MX/extras, scoring, findings, report
 src/dns/doh.ts   DoH client: fixed upstream, query budget, timeouts, concurrency limit
-src/ui/          DOM rendering (text nodes only), theme, copy, Turnstile, analytics
-functions/api/   check.ts, explain.ts, event.ts (Pages Functions)
-functions/_lib/  env types, rate limiting, Turnstile, response helpers
+src/ui/          browser checker, DOM rendering (text nodes only), theme, copy, analytics beacon
 public/_headers  security headers
-tests/           unit, Function and e2e tests, DoH fixtures
-scripts/         analytics-report.mjs
+wrangler.jsonc   Workers static-assets config (no Worker script, observability off)
+tests/           unit and e2e tests, DoH fixtures
 docs/            PRD, threat model, privacy, screenshots
 ```

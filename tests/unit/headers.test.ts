@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -33,7 +33,10 @@ describe('security headers (public/_headers)', () => {
 
   it('has a strict CSP with no inline scripts and only the allowed third parties', () => {
     expect(csp['default-src']).toEqual(["'self'"]);
-    expect(csp['script-src']).toEqual(["'self'", 'https://challenges.cloudflare.com', 'https://static.cloudflareinsights.com']);
+    expect(csp['script-src']).toEqual(["'self'", 'https://static.cloudflareinsights.com']);
+    // The browser may talk only to us, Cloudflare DoH and the optional analytics endpoint.
+    expect(csp['connect-src']).toEqual(["'self'", 'https://cloudflare-dns.com', 'https://cloudflareinsights.com']);
+    expect(csp['frame-src']).toEqual(["'none'"]);
     expect(h['content-security-policy']).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
     expect(csp['frame-ancestors']).toEqual(["'none'"]);
     expect(csp['object-src']).toEqual(["'none'"]);
@@ -47,12 +50,17 @@ describe('security headers (public/_headers)', () => {
     expect(h['permissions-policy']).toMatch(/camera=\(\)/);
   });
 
-  it('marks API responses no-store (no edge caching of lookups)', () => {
-    expect(headersFor('/api/*')['cache-control']).toBe('no-store');
+  it('deploys as static assets only, with request logging off', () => {
+    const jsonc = readFileSync(root('wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    const cfg = JSON.parse(jsonc) as { main?: string; assets: { directory: string }; observability: { enabled: boolean } };
+    expect(cfg.main).toBeUndefined(); // no Worker script
+    expect(cfg.assets.directory).toBe('./dist');
+    expect(cfg.observability.enabled).toBe(false);
+    expect(existsSync(root('functions'))).toBe(false);
   });
 
   it('pages contain no inline scripts or inline event handlers', () => {
-    for (const page of ['index.html', 'privacy.html']) {
+    for (const page of ['index.html', 'privacy.html', '404.html']) {
       const html = readFileSync(root(page), 'utf8');
       for (const tag of html.match(/<script\b[^>]*>/g) ?? []) expect(tag, page).toMatch(/\ssrc=/);
       expect(html).not.toMatch(/\son[a-z]+=/i);

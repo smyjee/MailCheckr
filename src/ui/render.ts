@@ -5,7 +5,7 @@ import type { Finding, RecordFix, Severity } from '../core/types';
 import { el, type Child } from './dom';
 
 export interface RenderHooks {
-  onCopy(field: string, value: string, type: RecordFix['type']): void;
+  onCopy(field: string, value: string): void;
 }
 
 const SEVERITY_LABEL: Record<Severity, string> = { bad: 'Fix now', warn: 'Improve', info: 'Optional', good: 'Good' };
@@ -20,15 +20,15 @@ const AREA_LABEL: Record<Finding['area'], string> = {
   dnssec: 'DNSSEC',
 };
 
-function copyButton(label: string, field: string, value: string, type: RecordFix['type'], hooks: RenderHooks): HTMLButtonElement {
+function copyButton(label: string, field: string, value: string, hooks: RenderHooks): HTMLButtonElement {
   const b = el('button', { type: 'button', class: 'secondary copy', 'aria-label': label }, 'Copy');
-  b.addEventListener('click', () => hooks.onCopy(field, value, type));
+  b.addEventListener('click', () => hooks.onCopy(field, value));
   return b;
 }
 
 function recordBlock(r: RecordFix, hooks: RenderHooks): HTMLElement {
   const row = (name: string, value: string, extra?: Child) =>
-    el('tr', {}, el('th', { scope: 'row' }, name), el('td', {}, el('code', {}, value), extra), el('td', { class: 'num' }, copyButton(`Copy ${name.toLowerCase()}`, name, value, r.type, hooks)));
+    el('tr', {}, el('th', { scope: 'row' }, name), el('td', {}, el('code', {}, value), extra), el('td', { class: 'num' }, copyButton(`Copy ${name.toLowerCase()}`, name, value, hooks)));
   const fullName = r.host === r.fqdn ? null : el('span', { class: 'hint' }, ' ', `(full name: ${r.fqdn})`);
   return el(
     'div',
@@ -106,7 +106,7 @@ function technical(r: Report): HTMLElement {
     'details',
     { class: 'technical' },
     el('summary', {}, 'Technical details'),
-    el('p', { class: 'hint' }, `${r.meta.queries} DNS queries via Cloudflare DNS-over-HTTPS · checked ${new Date(r.meta.checkedAt).toLocaleString()}`),
+    el('p', { class: 'hint' }, `${r.meta.queries} DNS queries sent from your browser to Cloudflare DNS-over-HTTPS · checked ${new Date(r.meta.checkedAt).toLocaleString()}`),
     el('h3', {}, 'DNS lookups'),
     ...d.raw.map((x) =>
       el(
@@ -130,7 +130,7 @@ function technical(r: Report): HTMLElement {
   );
 }
 
-export function renderReport(r: Report, hooks: RenderHooks, explain: HTMLElement | null): DocumentFragment {
+export function renderReport(r: Report, hooks: RenderHooks): DocumentFragment {
   const frag = document.createDocumentFragment();
   const problems = r.findings.filter((f) => f.severity !== 'good');
   const good = r.findings.filter((f) => f.severity === 'good');
@@ -143,7 +143,6 @@ export function renderReport(r: Report, hooks: RenderHooks, explain: HTMLElement
     el('h3', { class: 'section-title' }, 'Why this score'),
     breakdown(r),
   );
-  if (explain) frag.append(explain);
   frag.append(technical(r));
   return frag;
 }

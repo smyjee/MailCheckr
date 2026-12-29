@@ -1,6 +1,6 @@
 # MailCheckr: product requirements
 
-**Status:** v1 built · **Owner:** product (security) · **Last updated:** December 2026
+**Status:** v1.1, fully static · **Owner:** product (security) · **Last updated:** December 2026
 
 ## 1. Problem
 
@@ -32,11 +32,12 @@ The gap is not information but **actionability**.
 3. **Make the score transparent.** Every point is explained in a breakdown, and the rubric is public (below).
 4. **Guide a safe rollout** (DMARC none → quarantine → reject), so following the advice never blocks legitimate email.
 5. **Be private and safe by design:**
+   - no server of our own: the check runs in the visitor's browser
    - no accounts, no storage of looked-up domains, no cookies
    - only one fixed upstream (Cloudflare DNS-over-HTTPS)
    - nothing fetched from the checked domain
-6. **Work fully without AI.** AI is an optional "explain in more detail" layer.
-7. **Run free on Cloudflare** (Pages + Functions, optional Workers AI, Turnstile and Analytics Engine).
+6. **Explain everything with deterministic templates,** with no AI and no third-party calls beyond DNS.
+7. **Deploy as simply as a static site:** free on Cloudflare Workers static assets, with no bindings, secrets or server code.
 
 ### Non-goals (v1)
 - Sending test emails or analysing message headers.
@@ -45,6 +46,7 @@ The gap is not information but **actionability**.
 - Editing DNS on the user's behalf through registrar APIs.
 - Checking blocklists, deliverability or sending reputation.
 - Organizational-domain DMARC fallback via the Public Suffix List (roadmap).
+- AI-written explanations and server-side event analytics. Both were in v1 and removed in v1.1 to keep the tool fully static (see Decision log).
 
 ## 4. User stories
 
@@ -58,22 +60,21 @@ The gap is not information but **actionability**.
 | 6 | owner of an unused domain | lock it down | spammers can't abuse it | Non-sending domains are recognized; the three-record recipe is offered; DKIM and inbound extras are marked "not needed" |
 | 7 | user with a custom DKIM selector | enter it | the check finds my key | The optional selector field is probed first; "not found" is reported honestly |
 | 8 | engineer | see raw records and the SPF include tree | I can verify the tool's reasoning | "Technical details" toggle with raw lookups, SPF tree, lookup and void counts, selectors tried |
-| 9 | non-native English speaker | ask for a longer explanation | I understand why each fix matters | "Explain in more detail" (Turnstile-protected) returns AI text, clearly labelled, with the templates still shown |
-| 10 | privacy-conscious visitor | know what happens to my lookup | I trust the tool | Privacy note under the form; a privacy page; no cookies; GPC/DNT honored |
-| 11 | keyboard / screen-reader user | use the whole tool | I'm not excluded | Native controls, visible focus, skip link, `role=status` live region, labelled tables, AA contrast in both themes |
+| 9 | privacy-conscious visitor | know what happens to my lookup | I trust the tool | Privacy note under the form; a privacy page; no cookies; GPC/DNT honored |
+| 10 | keyboard / screen-reader user | use the whole tool | I'm not excluded | Native controls, visible focus, skip link, `role=status` live region, labelled tables, AA contrast in both themes |
 
 ## 5. Success metrics
 
-Measured only with the privacy-preserving, allowlisted events (`check_run`, `grade_bucket`, `record_copied`, `ai_explain_used`) and cookieless visit counts. No domain-level data exists, by design.
+The tool collects no product events: with no server, there is nowhere private to send them. The only telemetry is optional, cookieless visit counts from Cloudflare Web Analytics. So most metrics are measured through moderated tests and owner spot checks, not analytics. That is a deliberate privacy trade-off (see Decision log).
 
-| Metric | Definition | Target (first 3 months) |
+| Metric | How it is measured | Target (first 3 months) |
 |---|---|---|
-| **Activation** | `check_run` ÷ visits | ≥ 50% |
-| **Actionability** (north star) | checks followed by ≥ 1 `record_copied` ÷ `check_run` (approximated as `record_copied` ÷ `check_run`) | ≥ 25% |
-| **Need validation** | share of `grade_bucket` in D or F | Tracked, no target. Expected to be high, which confirms the problem |
-| **AI reliance** | `ai_explain_used` ÷ `check_run` | < 15%. Low means the templates are clear enough on their own |
-| **Reliability** | checks returning a complete (not partial) result | ≥ 98% (spot-checked) |
-| **Guardrail: cost** | Stays on the Cloudflare free tier | 100% |
+| **Reach** | Monthly visits (Web Analytics) | Tracked, no target |
+| **Actionability** (north star) | In moderated tests: share of non-technical users who copy and apply at least one fix | ≥ 4 of 5 participants |
+| **Comprehension** | In moderated tests: users can say in their own words why their worst finding matters | ≥ 4 of 5 participants |
+| **Reliability** | Spot checks: checks returning a complete (not partial) result | ≥ 98% |
+| **Speed** | Time from clicking "Check" to results, on a typical connection | ≤ 3 s at the median |
+| **Guardrail: cost** | Stays on the Cloudflare free tier with zero server code | 100% |
 
 **Qualitative:** five non-technical users can fix their worst finding without help, in a moderated test.
 
@@ -108,14 +109,14 @@ The implementation is `src/core/score.ts`, and `tests/unit/score.test.ts` pins i
 
 ## 7. Requirements summary
 
-- **Functional:** `GET /api/check?domain=&selector=` returns a JSON report (score, grade, summary, cap, breakdown, findings, details, meta). Optional: `POST /api/explain` and `POST /api/event`.
+- **Functional:** the browser validates the domain, queries Cloudflare DoH, and builds the report locally (score, grade, summary, cap, breakdown, findings, details). It shows a clear error if Cloudflare DNS is unreachable, instead of a misleading F.
 - **Security:**
-  - identical strict domain validation on client and server, and one fixed upstream
+  - strict domain validation, and one fixed upstream reached only through `connect-src`
   - query budget (≤ 50 per check), SPF caps (depth 10, ≤ 18 include fetches), timeouts (3 s per query, 8 s overall)
-  - rate limits, Turnstile, a strict CSP, and text-only rendering
+  - a strict CSP, and text-only rendering
 
   See [THREAT_MODEL.md](THREAT_MODEL.md).
-- **Privacy:** no logging or storage of domains, no edge cache, cookieless analytics, GPC/DNT honored. See [PRIVACY.md](PRIVACY.md).
+- **Privacy:** the domain never reaches MailCheckr's site, and is never stored or put in the URL. Cloudflare DoH sees the lookup and the visitor's IP, which is disclosed. Analytics is cookieless, with GPC/DNT honored. See [PRIVACY.md](PRIVACY.md).
 - **Accessibility:** WCAG 2.2 AA contrast in light and dark themes, full keyboard use, a live status region.
 
 ## 8. Roadmap
@@ -130,3 +131,10 @@ The implementation is `src/core/score.ts`, and `tests/unit/score.test.ts` pins i
 | Later | SPF flattening suggestions with an estimate of lookups saved |
 | Later | Localization (plain-language templates in more languages) |
 | Exploring | Optional MTA-STS policy validation through a hardened, allowlisted fetcher, only if the SSRF risk can be fully contained |
+| Exploring | Opt-in AI explanations through a small Worker, only if the deployment and privacy cost is worth it |
+
+## 9. Decision log
+
+| Date | Decision | Why |
+|---|---|---|
+| Dec 2026 | **v1.1: move lookups into the browser and deploy as a static site.** Removed the server Function, AI explanations (Workers AI + Turnstile), allowlisted event analytics and rate limiting. | Cloudflare DoH allows browser requests, so a server added cost without value. With no server, MailCheckr's site never sees the domain, which is a stronger privacy story. There is nothing to rate-limit or log, and deploying matches the owner's other tools (one command, no bindings or secrets). The trade-offs: Cloudflare DoH now sees the visitor's IP alongside the lookup (disclosed), product events are gone, and so is the optional AI layer. |

@@ -24,11 +24,11 @@ export default defineConfig(({ mode }) => {
       target: 'es2022',
       sourcemap: false,
       rollupOptions: {
-        input: { main: root('./index.html'), privacy: root('./privacy.html') },
+        input: { main: root('./index.html'), privacy: root('./privacy.html'), notFound: root('./404.html') },
       },
     },
     test: {
-      include: ['tests/unit/**/*.test.ts', 'tests/functions/**/*.test.ts'],
+      include: ['tests/unit/**/*.test.ts'],
       environment: 'node',
     },
   };

@@ -1,4 +1,4 @@
-/** The public report shape returned by GET /api/check and rendered by the UI. */
+/** The report the browser checker builds and the UI renders. */
 import type { CheckResults, RawLookup } from './check';
 import { buildFindings } from './findings';
 import { scoreResults, type Grade, type ScoreLine } from './score';
