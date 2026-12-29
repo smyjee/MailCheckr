@@ -18,34 +18,22 @@
     </header>
     <main id="main" tabindex="-1" class="prose">
       <h1>Privacy</h1>
-      <p>Short version: MailCheckr does not keep the domains you check, does not use cookies, and does not track you.</p>
+      <p>Short version: MailCheckr has no server of its own. It never sees or keeps the domains you check, does not use cookies, and does not track you.</p>
 
       <h2>The domains you check</h2>
       <ul>
-        <li>To check a domain, our server looks up its public DNS records through <strong>Cloudflare's DNS-over-HTTPS</strong> service (cloudflare-dns.com). That is the only service the lookup talks to. We never connect to the domain itself.</li>
-        <li>We <strong>never log or store</strong> the domains you check, or their records. The check runs, the result is sent back to your browser, and it is gone.</li>
-        <li>The domain travels to our own API in the request address (<span class="mono">/api/check?domain=…</span>). Our code never writes it down, and the site is deployed with Cloudflare's optional request logging (Workers Logs and Logpush) switched off, so the host keeps no record of it either.</li>
-        <li>We do not cache results. Cloudflare's DNS resolver caches DNS answers for as long as each record says (usually minutes), as every DNS resolver does.</li>
-        <li>The domain is never put in the page address, so it does not end up in your browser history or in analytics.</li>
+        <li>The check runs entirely <strong>in your browser</strong>. Your browser looks up the domain's public DNS records directly through <strong>Cloudflare's DNS-over-HTTPS</strong> service (cloudflare-dns.com). That is the only service a check talks to. Nothing ever connects to the domain itself.</li>
+        <li>Because the lookups go straight from your browser to Cloudflare, <strong>Cloudflare's DNS service receives the names being looked up and your IP address</strong>, as with any DNS lookup your device makes. Cloudflare publishes a privacy policy for its public DNS resolver.</li>
+        <li>MailCheckr's own site only serves static files. The domain is <strong>never sent to it</strong>, never put in the page address, and never written down anywhere. Results stay on your screen until you leave the page.</li>
+        <li>Like every DNS resolver, Cloudflare's resolver caches public DNS answers for as long as each record says (usually minutes).</li>
       </ul>
-
-      <h2>“Explain in more detail” (optional)</h2>
-      <p>
-        Only if you press this button: our server re-checks the domain and sends its <strong>public DNS records and our findings</strong> to
-        Cloudflare Workers AI to write a friendlier explanation. Nothing else is sent: not your IP address, not anything about you. A
-        Cloudflare Turnstile check runs first to stop bots; Turnstile is Cloudflare's privacy-preserving alternative to CAPTCHAs.
-      </p>
 
       <h2>Visit counts</h2>
       <ul>
-        <li>The site owner may use <strong>Cloudflare Web Analytics</strong>, which counts visits without cookies and without fingerprinting.</li>
-        <li>The site may also count four anonymous events: a check was run, which grade letter it got (A–F), that a record was copied (and its type: TXT, MX or CNAME), and that “Explain in more detail” was used. These counts never include the domain, its records, your IP address or any identifier.</li>
-        <li>If your browser sends <strong>Global Privacy Control</strong> or <strong>Do Not Track</strong>, none of this loads or is sent.</li>
+        <li>The site owner may use <strong>Cloudflare Web Analytics</strong>, which counts page visits without cookies and without fingerprinting. It never sees the domain you check, because the domain is never in the page address.</li>
+        <li>If your browser sends <strong>Global Privacy Control</strong> or <strong>Do Not Track</strong>, the analytics script does not load at all.</li>
         <li>Only the site owner can see these counts. There is nothing to sign up for and no profile is built.</li>
       </ul>
-
-      <h2>Abuse protection</h2>
-      <p>To stop abuse, requests are rate-limited per visitor. Where a counter is stored, it is keyed by a one-way, salted hash of the IP address and expires within a minute.</p>
 
       <h2>Your theme choice</h2>
       <p>If you switch between light and dark mode, that choice is saved in your browser's local storage. It never leaves your device.</p>
