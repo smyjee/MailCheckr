@@ -4,14 +4,13 @@
  *   SCREENSHOTS=1 npx playwright test screenshots --trace off
  */
 import { test } from '@playwright/test';
-import { checkFixture } from '../helpers/run';
+import { routeDoh } from '../helpers/dohRoute';
 
 test.skip(!process.env.SCREENSHOTS, 'Set SCREENSHOTS=1 to regenerate README screenshots.');
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`results screenshot (${scheme})`, async ({ page }) => {
-    const { report } = await checkFixture('weak', 'fixture-weak.com');
-    await page.route('**/api/check?**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(report) }));
+    await routeDoh(page, 'weak');
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1100, height: 1500 });
     await page.goto('/');
@@ -24,8 +23,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('mobile screenshot', async ({ page }) => {
-  const { report } = await checkFixture('bad', 'fixture-bad.com');
-  await page.route('**/api/check?**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(report) }));
+  await routeDoh(page, 'bad');
   await page.setViewportSize({ width: 390, height: 1400 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
