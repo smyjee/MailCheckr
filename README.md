@@ -142,9 +142,8 @@ Then open the browser console on the live site and run a check. There should be 
 |---|---|
 | `VITE_CF_BEACON_TOKEN` | Web Analytics beacon token. Empty ships no beacon |
 | `VITE_SITE_URL` | Optional canonical URL |
-| `VITE_SOURCE_URL` | Optional footer "Source" link |
 
-All three are public (they end up in the JavaScript bundle). There are no secrets. `.env*` files are git-ignored, and only `.env.example` is committed.
+Both are public (they end up in the JavaScript bundle). There are no secrets. `.env*` files are git-ignored, and only `.env.example` is committed.
 
 ## Fitting into a portfolio site
 

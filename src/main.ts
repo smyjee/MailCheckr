@@ -3,7 +3,6 @@ import { validateDomain, validateSelector } from './core/domain';
 import type { Report } from './core/report';
 import { initBeacon } from './ui/analytics';
 import { CheckError, checkDomain } from './ui/checker';
-import { config } from './ui/config';
 import { copyText } from './ui/copy';
 import { $, clear, el } from './ui/dom';
 import { renderReport } from './ui/render';
@@ -21,7 +20,6 @@ const status = $('status');
 const results = $('results');
 const resultsTitle = $('results-title');
 const resultsBody = $('results-body');
-if (config.sourceUrl) ($('source-link') as HTMLAnchorElement).href = config.sourceUrl;
 
 let generation = 0;
 
